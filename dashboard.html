@@ -19,34 +19,23 @@ textarea{min-height:100px}
 </style>
 </head>
 <body>
-
 <header>
 <h2>Raigad Property Hub</h2>
 <p>Admin Dashboard</p>
 <button onclick="logout()">Logout</button>
 </header>
-
 <main>
 <div id="message">Checking admin access...</div>
 <div id="dashboard" style="display:none">
-
 <div class="stats">
-<div class="card">
-<h3>Total Properties</h3>
-<h2 id="propertyCount">0</h2>
-</div>
-<div class="card">
-<h3>Total Enquiries</h3>
-<h2 id="enquiryCount">0</h2>
-</div>
+<div class="card"><h3>Total Properties</h3><h2 id="propertyCount">0</h2></div>
+<div class="card"><h3>Total Enquiries</h3><h2 id="enquiryCount">0</h2></div>
 </div>
 
 <div class="card">
 <h3>Add New Property</h3>
-
 <label>Property Title</label>
 <input id="title" placeholder="e.g. 2 BHK Flat in Khopoli">
-
 <label>Property Category</label>
 <select id="category">
 <option value="">Select category</option>
@@ -57,26 +46,20 @@ textarea{min-height:100px}
 <option value="Investment Land">Investment Land</option>
 <option value="Luxury Properties">Luxury Properties</option>
 </select>
-
 <label>Listing Type</label>
 <select id="listing_type">
 <option value="">Select listing type</option>
 <option value="Sale">For Sale</option>
 <option value="Rent">For Rent</option>
 </select>
-
 <label>Location</label>
 <input id="location" placeholder="e.g. Khopoli">
-
 <label>Full Address</label>
 <textarea id="address" placeholder="Enter full property address"></textarea>
-
 <label>Price in ₹</label>
 <input id="price" type="number" min="0" placeholder="Enter price">
-
 <label>Area Value</label>
 <input id="area_value" type="number" min="0" placeholder="Enter area">
-
 <label>Area Unit</label>
 <select id="area_unit">
 <option value="">Select area unit</option>
@@ -85,19 +68,14 @@ textarea{min-height:100px}
 <option>Guntha</option>
 <option>Acres</option>
 </select>
-
 <label>Bedrooms</label>
-<input id="bedrooms" type="number" min="0" placeholder="Number of bedrooms">
-
+<input id="bedrooms" type="number" min="0">
 <label>Bathrooms</label>
-<input id="bathrooms" type="number" min="0" placeholder="Number of bathrooms">
-
+<input id="bathrooms" type="number" min="0">
 <label>Property Image URL</label>
-<input id="image_url" type="url" placeholder="Paste image URL (optional)">
-
+<input id="image_url" type="url" placeholder="Optional image URL">
 <label>Description</label>
-<textarea id="description" placeholder="Describe the property"></textarea>
-
+<textarea id="description"></textarea>
 <button id="saveButton" onclick="addProperty()">Save Property</button>
 <p id="formMessage"></p>
 </div>
@@ -106,19 +84,15 @@ textarea{min-height:100px}
 <h3>All Properties</h3>
 <div id="propertyList">Loading...</div>
 </div>
-
 <div class="card">
 <h3>Recent Enquiries</h3>
 <div id="enquiryList">Loading...</div>
 </div>
-
 </div>
 </main>
 
 <script>
 const SUPABASE_URL="https://cvjyicrfvkkormyzxndn.supabase.co";
-
-// Paste your existing Supabase publishable key below.
 const SUPABASE_KEY="sb_publishable_F0KocZGFjYaz-jPj73TGRw_Q6E9AKg8";
 
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -129,39 +103,61 @@ return String(value ?? "").replace(/[&<>"']/g,c=>({
 }[c]));
 }
 
+function withTimeout(promise){
+return Promise.race([
+promise,
+new Promise((_,reject)=>setTimeout(
+()=>reject(new Error("Session check timed out. Please check your connection and log in again.")),
+12000
+))
+]);
+}
+
 async function loadDashboard(){
 const msg=document.getElementById("message");
+const panel=document.getElementById("dashboard");
+msg.textContent="Checking admin access...";
+panel.style.display="none";
 
 try{
-const {data,error}=await db.auth.getSession();
+const {data,error}=await withTimeout(db.auth.getSession());
 
-if(error || !data.session){
-msg.textContent="Please log in first.";
-document.getElementById("dashboard").style.display="none";
+if(error) throw error;
+
+if(!data.session){
+msg.textContent="No active login session. Please log in again.";
 return;
 }
 
 const user=data.session.user;
 
-const {data:admin,error:adminError}=await db
-.from("admin_users")
+const {data:admin,error:adminError}=await withTimeout(
+db.from("admin_users")
 .select("user_id")
 .eq("user_id",user.id)
-.maybeSingle();
+.maybeSingle()
+);
 
-if(adminError || !admin){
-msg.textContent="Access denied. Admin account not registered.";
-document.getElementById("dashboard").style.display="none";
+if(adminError) throw adminError;
+
+if(!admin){
+msg.textContent="Access denied. This account is not registered as an admin.";
 return;
 }
 
 msg.textContent="Welcome, Admin!";
-document.getElementById("dashboard").style.display="block";
+panel.style.display="block";
 
+await loadLists();
+
+}catch(error){
+msg.textContent="Dashboard error: "+error.message;
+}
+}
+
+async function loadLists(){
 const {data:properties,error:propertyError}=await db
-.from("properties")
-.select("*")
-.order("created_at",{ascending:false});
+.from("properties").select("*").order("created_at",{ascending:false});
 
 if(propertyError){
 document.getElementById("propertyList").textContent=propertyError.message;
@@ -181,40 +177,28 @@ Status: ${escapeHTML(p.status)}
 }
 
 const {data:enquiries,error:enquiryError}=await db
-.from("enquiries")
-.select("*")
-.order("created_at",{ascending:false});
+.from("enquiries").select("*").order("created_at",{ascending:false});
 
 if(enquiryError){
 document.getElementById("enquiryList").textContent=enquiryError.message;
 }else{
 document.getElementById("enquiryCount").textContent=enquiries.length;
 document.getElementById("enquiryList").innerHTML=enquiries.length
-? enquiries.map(e=>`
-<p>${escapeHTML(e.name)} — ${escapeHTML(e.phone)} — ${escapeHTML(e.message || "")}</p>
-`).join("")
+? enquiries.map(e=>`<p>${escapeHTML(e.name)} — ${escapeHTML(e.phone)} — ${escapeHTML(e.message || "")}</p>`).join("")
 : "No enquiries yet.";
-}
-
-}catch(error){
-msg.textContent="Dashboard error: "+error.message;
 }
 }
 
 async function addProperty(){
 const formMsg=document.getElementById("formMessage");
 const saveButton=document.getElementById("saveButton");
-
-formMsg.textContent="Saving property...";
 saveButton.disabled=true;
+formMsg.textContent="Saving property...";
 
 try{
-const {data,error:sessionError}=await db.auth.getSession();
-
-if(sessionError || !data.session){
-formMsg.textContent="Please log in again.";
-return;
-}
+const {data,error:sessionError}=await withTimeout(db.auth.getSession());
+if(sessionError) throw sessionError;
+if(!data.session) throw new Error("Please log in again.");
 
 const user=data.session.user;
 const title=document.getElementById("title").value.trim();
@@ -223,56 +207,43 @@ const listing_type=document.getElementById("listing_type").value;
 const location=document.getElementById("location").value.trim();
 
 if(!title || !category || !listing_type || !location){
-formMsg.textContent="Please fill in title, category, listing type and location.";
-return;
-}
-
-if(!["Sale","Rent"].includes(listing_type)){
-formMsg.textContent="Invalid listing type.";
-return;
+throw new Error("Please fill in title, category, listing type and location.");
 }
 
 const price=document.getElementById("price").value;
-const area_value=document.getElementById("area_value").value;
+const area=document.getElementById("area_value").value;
 const bedrooms=document.getElementById("bedrooms").value;
 const bathrooms=document.getElementById("bathrooms").value;
 const imageURL=document.getElementById("image_url").value.trim();
 
 const property={
-title:title,
-category:category,
-listing_type:listing_type,
-location:location,
+title,
+category,
+listing_type,
+location,
 address:document.getElementById("address").value.trim(),
 price:price ? Number(price) : null,
-area_value:area_value ? Number(area_value) : null,
+area_value:area ? Number(area) : null,
 area_unit:document.getElementById("area_unit").value || null,
 bedrooms:bedrooms ? Number(bedrooms) : null,
 bathrooms:bathrooms ? Number(bathrooms) : null,
 description:document.getElementById("description").value.trim(),
 image_urls:imageURL ? [imageURL] : [],
-status:"draft",
+status:"Draft",
 created_by:user.id
 };
 
-const {data:inserted,error:insertError}=await db
-.from("properties")
-.insert(property)
-.select("id")
-.single();
+const {error:insertError}=await db.from("properties").insert(property);
 
-if(insertError){
-formMsg.textContent="Error: "+insertError.message;
-return;
-}
+if(insertError) throw insertError;
 
 formMsg.textContent="Property saved successfully!";
 
-["title","category","listing_type","location","address","price","area_value","area_unit","bedrooms","bathrooms","image_url","description"]
+["title","category","listing_type","location","address","price",
+"area_value","area_unit","bedrooms","bathrooms","image_url","description"]
 .forEach(id=>document.getElementById(id).value="");
 
-await loadDashboard();
-formMsg.textContent="Property saved successfully!";
+await loadLists();
 
 }catch(error){
 formMsg.textContent="Error: "+error.message;
@@ -283,3 +254,10 @@ saveButton.disabled=false;
 
 async function logout(){
 await db.auth.signOut();
+window.location.href="admin.html";
+}
+
+loadDashboard();
+</script>
+</body>
+</html>
