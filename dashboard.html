@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -46,8 +47,6 @@ textarea{min-height:100px}
 </div>
 </div>
 
-<!-- ADD NEW PROPERTY -->
-
 <div class="card">
 <h3>Add New Property</h3>
 
@@ -94,7 +93,7 @@ textarea{min-height:100px}
 </select>
 
 <label>Bedrooms</label>
-<input id="bed_rooms" type="number" placeholder="Number of bedrooms">
+<input id="bedrooms" type="number" placeholder="Number of bedrooms">
 
 <label>Bathrooms</label>
 <input id="bathrooms" type="number" placeholder="Number of bathrooms">
@@ -105,18 +104,14 @@ textarea{min-height:100px}
 <label>Description</label>
 <textarea id="description" placeholder="Describe the property"></textarea>
 
-<button onclick="addProperty()">Save Property</button>
+<button id="saveButton" onclick="addProperty()">Save Property</button>
 <p id="formMessage"></p>
 </div>
-
-<!-- ALL PROPERTIES -->
 
 <div class="card">
 <h3>All Properties</h3>
 <div id="propertyList">Loading...</div>
 </div>
-
-<!-- ENQUIRIES -->
 
 <div class="card">
 <h3>Recent Enquiries</h3>
@@ -130,8 +125,7 @@ textarea{min-height:100px}
 
 const SUPABASE_URL="https://cvjyicrfvkkormyzxndn.supabase.co";
 
-// Keep your existing Publishable Key here.
-// Do not use a secret or service_role key.
+// Paste your existing publishable key below.
 const SUPABASE_KEY="sb_publishable_F0KocZGFjYaz-jPj73TGRw_Q6E9AKg8";
 
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -139,6 +133,8 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 async function loadDashboard(){
 
 const msg=document.getElementById("message");
+
+try{
 
 const {data,error}=await db.auth.getSession();
 
@@ -211,12 +207,21 @@ enquiries.length
 
 }
 
+}catch(error){
+msg.textContent="Dashboard error: "+error.message;
+}
+
 }
 
 async function addProperty(){
 
 const formMsg=document.getElementById("formMessage");
+const saveButton=document.getElementById("saveButton");
+
 formMsg.textContent="Saving property...";
+saveButton.disabled=true;
+
+try{
 
 const {data,error:sessionError}=await db.auth.getSession();
 
@@ -239,8 +244,9 @@ return;
 
 const price=document.getElementById("price").value;
 const area_value=document.getElementById("area_value").value;
-const bed_rooms=document.getElementById("bedrooms").value;
+const bedrooms=document.getElementById("bedrooms").value;
 const bathrooms=document.getElementById("bathrooms").value;
+const imageURL=document.getElementById("image_url").value.trim();
 
 const property={
 title:title,
@@ -251,22 +257,23 @@ address:document.getElementById("address").value.trim(),
 price:price ? Number(price) : null,
 area_value:area_value ? Number(area_value) : null,
 area_unit:document.getElementById("area_unit").value || null,
-bedrooms:document.getElementById("bedrooms").value
-? Number(document.getElementById("bedrooms").value)
-: null,
+bedrooms:bedrooms ? Number(bedrooms) : null,
 bathrooms:bathrooms ? Number(bathrooms) : null,
 description:document.getElementById("description").value.trim(),
-image_url:document.getElementById("image_url").value.trim() || null,
+image_urls:imageURL ? [imageURL] : [],
 status:"draft",
 created_by:user.id
 };
 
-const {error}=await db
-.from("properties")
-.insert(property);
+const result=await Promise.race([
+db.from("properties").insert(property),
+new Promise(resolve=>setTimeout(()=>resolve({
+error:{message:"Request timed out after 15 seconds. Supabase did not respond."}
+}),15000))
+]);
 
-if(error){
-formMsg.textContent="Error: "+error.message;
+if(result.error){
+formMsg.textContent="Error: "+result.error.message;
 return;
 }
 
@@ -287,7 +294,17 @@ document.getElementById("description").value="";
 
 await loadDashboard();
 
-document.getElementById("formMessage").textContent="Property saved successfully!";
+formMsg.textContent="Property saved successfully!";
+
+}catch(error){
+
+formMsg.textContent="Error: "+error.message;
+
+}finally{
+
+saveButton.disabled=false;
+
+}
 
 }
 
