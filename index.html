@@ -132,7 +132,7 @@ async function loadProperties(){
 const box=document.getElementById("propertyList");
 box.innerHTML="<p>Loading properties...</p>";
 const {data,error}=await db.from("properties")
-.select("*").eq("status","Available")
+.select("*").eq("available","Available")
 .order("created_at",{ascending:false});
 if(error){
 box.innerHTML="<p>Properties could not be loaded. Please try again later.</p>";
@@ -191,7 +191,7 @@ customer_name:document.getElementById("name").value.trim(),
 phone:document.getElementById("phone").value.trim()
 }]);
 if(error){
-msg.textContent="Enquiry could not be submitted. Please contact us directly.";
+msg.textContent="Error: "+error.message;
 console.error(error);
 }else{
 msg.textContent="Thank you! Your enquiry has been submitted.";
