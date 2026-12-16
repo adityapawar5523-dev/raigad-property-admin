@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Raigad Property Hub Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
 body{font-family:Arial;background:#f2f4f3;margin:0;color:#173b31}
 header{background:#174b3c;color:white;padding:20px}
@@ -14,15 +13,11 @@ main{max-width:800px;margin:auto;padding:20px}
 .stats{display:flex;gap:12px;flex-wrap:wrap}
 .stats .card{flex:1;min-width:120px}
 button{background:#174b3c;color:white;border:0;padding:12px;border-radius:6px;margin:5px;cursor:pointer}
-input,select,textarea{
-width:100%;box-sizing:border-box;padding:12px;
-margin:8px 0;border:1px solid #ccc;border-radius:6px;
-font-size:15px
-}
+button:disabled{opacity:.6}
+input,select,textarea{width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border:1px solid #ccc;border-radius:6px;font-size:15px}
 textarea{min-height:100px}
 </style>
 </head>
-
 <body>
 
 <header>
@@ -33,7 +28,6 @@ textarea{min-height:100px}
 
 <main>
 <div id="message">Checking admin access...</div>
-
 <div id="dashboard" style="display:none">
 
 <div class="stats">
@@ -56,19 +50,19 @@ textarea{min-height:100px}
 <label>Property Category</label>
 <select id="category">
 <option value="">Select category</option>
-<option>Residential</option>
-<option>Commercial</option>
-<option>Industrial</option>
-<option>Agricultural Land</option>
-<option>Plot</option>
-<option>Other</option>
+<option value="Residential">Residential</option>
+<option value="Commercial">Commercial</option>
+<option value="Agricultural Land">Agricultural Land</option>
+<option value="Industrial">Industrial</option>
+<option value="Investment Land">Investment Land</option>
+<option value="Luxury Properties">Luxury Properties</option>
 </select>
 
 <label>Listing Type</label>
 <select id="listing_type">
 <option value="">Select listing type</option>
-<option>For Sale</option>
-<option>For Rent</option>
+<option value="Sale">For Sale</option>
+<option value="Rent">For Rent</option>
 </select>
 
 <label>Location</label>
@@ -78,10 +72,10 @@ textarea{min-height:100px}
 <textarea id="address" placeholder="Enter full property address"></textarea>
 
 <label>Price in ₹</label>
-<input id="price" type="number" placeholder="Enter price">
+<input id="price" type="number" min="0" placeholder="Enter price">
 
 <label>Area Value</label>
-<input id="area_value" type="number" placeholder="Enter area">
+<input id="area_value" type="number" min="0" placeholder="Enter area">
 
 <label>Area Unit</label>
 <select id="area_unit">
@@ -93,10 +87,10 @@ textarea{min-height:100px}
 </select>
 
 <label>Bedrooms</label>
-<input id="bedrooms" type="number" placeholder="Number of bedrooms">
+<input id="bedrooms" type="number" min="0" placeholder="Number of bedrooms">
 
 <label>Bathrooms</label>
-<input id="bathrooms" type="number" placeholder="Number of bathrooms">
+<input id="bathrooms" type="number" min="0" placeholder="Number of bathrooms">
 
 <label>Property Image URL</label>
 <input id="image_url" type="url" placeholder="Paste image URL (optional)">
@@ -122,20 +116,23 @@ textarea{min-height:100px}
 </main>
 
 <script>
-
 const SUPABASE_URL="https://cvjyicrfvkkormyzxndn.supabase.co";
 
-// Paste your existing publishable key below.
+// Paste your existing Supabase publishable key below.
 const SUPABASE_KEY="sb_publishable_F0KocZGFjYaz-jPj73TGRw_Q6E9AKg8";
 
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-async function loadDashboard(){
+function escapeHTML(value){
+return String(value ?? "").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
 
+async function loadDashboard(){
 const msg=document.getElementById("message");
 
 try{
-
 const {data,error}=await db.auth.getSession();
 
 if(error || !data.session){
@@ -169,22 +166,18 @@ const {data:properties,error:propertyError}=await db
 if(propertyError){
 document.getElementById("propertyList").textContent=propertyError.message;
 }else{
-
 document.getElementById("propertyCount").textContent=properties.length;
-
-document.getElementById("propertyList").innerHTML=
-properties.length
+document.getElementById("propertyList").innerHTML=properties.length
 ? properties.map(p=>`
 <div style="border-bottom:1px solid #ddd;padding:12px 0">
 <strong>${escapeHTML(p.title)}</strong><br>
 Category: ${escapeHTML(p.category)}<br>
+Listing: ${escapeHTML(p.listing_type)}<br>
 Location: ${escapeHTML(p.location)}<br>
-Price: ₹${p.price ?? ""}<br>
+Price: ₹${escapeHTML(p.price ?? "")}<br>
 Status: ${escapeHTML(p.status)}
-</div>
-`).join("")
+</div>`).join("")
 : "No properties added yet.";
-
 }
 
 const {data:enquiries,error:enquiryError}=await db
@@ -195,26 +188,20 @@ const {data:enquiries,error:enquiryError}=await db
 if(enquiryError){
 document.getElementById("enquiryList").textContent=enquiryError.message;
 }else{
-
 document.getElementById("enquiryCount").textContent=enquiries.length;
-
-document.getElementById("enquiryList").innerHTML=
-enquiries.length
+document.getElementById("enquiryList").innerHTML=enquiries.length
 ? enquiries.map(e=>`
 <p>${escapeHTML(e.name)} — ${escapeHTML(e.phone)} — ${escapeHTML(e.message || "")}</p>
 `).join("")
 : "No enquiries yet.";
-
 }
 
 }catch(error){
 msg.textContent="Dashboard error: "+error.message;
 }
-
 }
 
 async function addProperty(){
-
 const formMsg=document.getElementById("formMessage");
 const saveButton=document.getElementById("saveButton");
 
@@ -222,7 +209,6 @@ formMsg.textContent="Saving property...";
 saveButton.disabled=true;
 
 try{
-
 const {data,error:sessionError}=await db.auth.getSession();
 
 if(sessionError || !data.session){
@@ -231,7 +217,6 @@ return;
 }
 
 const user=data.session.user;
-
 const title=document.getElementById("title").value.trim();
 const category=document.getElementById("category").value;
 const listing_type=document.getElementById("listing_type").value;
@@ -239,6 +224,11 @@ const location=document.getElementById("location").value.trim();
 
 if(!title || !category || !listing_type || !location){
 formMsg.textContent="Please fill in title, category, listing type and location.";
+return;
+}
+
+if(!["Sale","Rent"].includes(listing_type)){
+formMsg.textContent="Invalid listing type.";
 return;
 }
 
@@ -265,57 +255,30 @@ status:"draft",
 created_by:user.id
 };
 
-const result=await Promise.race([
-db.from("properties").insert(property),
-new Promise(resolve=>setTimeout(()=>resolve({
-error:{message:"Request timed out after 15 seconds. Supabase did not respond."}
-}),15000))
-]);
+const {data:inserted,error:insertError}=await db
+.from("properties")
+.insert(property)
+.select("id")
+.single();
 
-if(result.error){
-formMsg.textContent="Error: "+result.error.message;
+if(insertError){
+formMsg.textContent="Error: "+insertError.message;
 return;
 }
 
 formMsg.textContent="Property saved successfully!";
 
-document.getElementById("title").value="";
-document.getElementById("category").value="";
-document.getElementById("listing_type").value="";
-document.getElementById("location").value="";
-document.getElementById("address").value="";
-document.getElementById("price").value="";
-document.getElementById("area_value").value="";
-document.getElementById("area_unit").value="";
-document.getElementById("bedrooms").value="";
-document.getElementById("bathrooms").value="";
-document.getElementById("image_url").value="";
-document.getElementById("description").value="";
+["title","category","listing_type","location","address","price","area_value","area_unit","bedrooms","bathrooms","image_url","description"]
+.forEach(id=>document.getElementById(id).value="");
 
 await loadDashboard();
-
 formMsg.textContent="Property saved successfully!";
 
 }catch(error){
-
 formMsg.textContent="Error: "+error.message;
-
 }finally{
-
 saveButton.disabled=false;
-
 }
-
-}
-
-function escapeHTML(value){
-return String(value ?? "").replace(/[&<>"']/g,c=>({
-"&":"&amp;",
-"<":"&lt;",
-">":"&gt;",
-'"':"&quot;",
-"'":"&#39;"
-}[c]));
 }
 
 async function logout(){
@@ -324,7 +287,6 @@ window.location.href="admin.html";
 }
 
 loadDashboard();
-
 </script>
-</body
-  
+</body>
+</html>
