@@ -239,7 +239,7 @@ return;
 
 const price=document.getElementById("price").value;
 const area_value=document.getElementById("area_value").value;
-const bed_rooms=document.getElementById("bed_rooms").value;
+const bed_rooms=document.getElementById("bedrooms").value;
 const bathrooms=document.getElementById("bathrooms").value;
 
 const property={
@@ -251,7 +251,9 @@ address:document.getElementById("address").value.trim(),
 price:price ? Number(price) : null,
 area_value:area_value ? Number(area_value) : null,
 area_unit:document.getElementById("area_unit").value || null,
-bedrooms:bed_rooms ? Number(bed_rooms) : null,
+bedrooms:document.getElementById("bedrooms").value
+? Number(document.getElementById("bedrooms").value)
+: null,
 bathrooms:bathrooms ? Number(bathrooms) : null,
 description:document.getElementById("description").value.trim(),
 image_url:document.getElementById("image_url").value.trim() || null,
@@ -278,7 +280,7 @@ document.getElementById("address").value="";
 document.getElementById("price").value="";
 document.getElementById("area_value").value="";
 document.getElementById("area_unit").value="";
-document.getElementById("bed_rooms").value="";
+document.getElementById("bedrooms").value="";
 document.getElementById("bathrooms").value="";
 document.getElementById("image_url").value="";
 document.getElementById("description").value="";
