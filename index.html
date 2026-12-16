@@ -187,9 +187,8 @@ e.preventDefault();
 const msg=document.getElementById("message");
 msg.textContent="Submitting enquiry...";
 const {error}=await db.from("enquiries").insert([{
-name:document.getElementById("name").value.trim(),
-phone:document.getElementById("phone").value.trim(),
-message:document.getElementById("messageText").value.trim()
+customer_name:document.getElementById("name").value.trim(),
+phone:document.getElementById("phone").value.trim()
 }]);
 if(error){
 msg.textContent="Enquiry could not be submitted. Please contact us directly.";
