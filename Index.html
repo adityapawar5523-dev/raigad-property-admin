@@ -1,0 +1,206 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Raigad Property Hub | Premium Properties</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--green:#123f32;--gold:#c7a45c;--cream:#f7f6f1}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;color:#24352e;background:var(--cream)}
+header{background:var(--green);color:white;padding:20px 6%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.brand{font-size:23px;font-weight:bold}
+.brand span{color:var(--gold)}
+nav a{color:white;text-decoration:none;margin:0 10px;font-size:14px}
+.hero{padding:75px 7%;background:linear-gradient(100deg,#123f32ed,#123f3280),url('https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1600&q=80') center/cover;color:white}
+.hero h1{font-size:clamp(34px,6vw,58px);max-width:700px;margin:0 0 15px}
+.hero p{font-size:18px;line-height:1.7;max-width:600px}
+.btn{display:inline-block;background:var(--gold);color:#142b21;padding:13px 22px;border:0;border-radius:5px;text-decoration:none;font-weight:bold;cursor:pointer}
+section{padding:55px 7%}
+.heading{text-align:center;margin-bottom:30px}
+.heading h2{font-size:30px;color:var(--green);margin-bottom:8px}
+.heading p{color:#6d7770}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:25px}
+input,select,textarea{width:100%;padding:13px;border:1px solid #d5dcd6;border-radius:5px;font-size:15px;background:white}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px}
+.property{background:white;border-radius:9px;overflow:hidden;box-shadow:0 5px 20px #0000000c}
+.property img{width:100%;height:205px;object-fit:cover;background:#ddd}
+.details{padding:18px}
+.details h3{margin:0 0 10px;color:var(--green)}
+.price{font-size:21px;color:#98752e;font-weight:bold;margin:12px 0}
+.tag{display:inline-block;background:#e8eee9;padding:6px 10px;border-radius:4px;font-size:12px}
+.small{font-size:13px;color:#66736c;line-height:1.7}
+.about{background:#e9eee9}
+.contact{max-width:650px;margin:auto;background:white;padding:25px;border-radius:9px}
+.contact input,.contact textarea{margin-bottom:12px}
+footer{background:#102e25;color:white;padding:30px 7%;text-align:center}
+footer a{color:#e2c783}
+#message{margin-top:12px;font-weight:bold}
+@media(max-width:600px){header{padding:17px 5%}nav{width:100%}nav a{margin-right:12px;margin-left:0}.hero{padding:60px 6%}section{padding:42px 5%}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand">RAIGAD <span>PROPERTY HUB</span></div>
+<nav>
+<a href="#home">Home</a>
+<a href="#properties">Properties</a>
+<a href="#about">About</a>
+<a href="#contact">Contact</a>
+<a href="admin.html">Admin</a>
+</nav>
+</header>
+
+<div class="hero" id="home">
+<h1>Find Your Perfect Property in Raigad</h1>
+<p>Discover premium residential, commercial and investment properties in Khopoli, Khalapur and across Raigad.</p>
+<a href="#properties" class="btn">Explore Properties</a>
+</div>
+
+<section id="properties">
+<div class="heading">
+<h2>Explore Our Properties</h2>
+<p>Find the right property for your future.</p>
+</div>
+
+<div class="filters">
+<input id="search" placeholder="Search location or property..." oninput="renderProperties()">
+<select id="category" onchange="renderProperties()">
+<option value="">All Categories</option>
+<option>Residential</option>
+<option>Commercial</option>
+<option>Agricultural Land</option>
+<option>Industrial</option>
+<option>Investment Land</option>
+<option>Luxury Properties</option>
+</select>
+<select id="listing" onchange="renderProperties()">
+<option value="">Sale & Rent</option>
+<option>Sale</option>
+<option>Rent</option>
+</select>
+</div>
+
+<div id="propertyList" class="grid">
+<p>Loading properties...</p>
+</div>
+</section>
+
+<section class="about" id="about">
+<div class="heading">
+<h2>About Raigad Property Hub</h2>
+<p>Your trusted property connection in Raigad.</p>
+</div>
+<div style="max-width:800px;margin:auto;text-align:center;line-height:1.9">
+We connect property buyers, sellers and investors with opportunities across Khopoli, Khalapur and Raigad. Our goal is to make property discovery simple, transparent and convenient.
+</div>
+</section>
+
+<section id="contact">
+<div class="heading">
+<h2>Enquire About a Property</h2>
+<p>Send us your requirements. Our team will contact you.</p>
+</div>
+<div class="contact">
+<form id="enquiryForm">
+<input id="name" placeholder="Your full name" required>
+<input id="phone" placeholder="Mobile number" type="tel" required>
+<textarea id="messageText" placeholder="Tell us which property you are interested in" rows="4" required></textarea>
+<button class="btn" type="submit">Submit Enquiry</button>
+</form>
+<p id="message"></p>
+</div>
+</section>
+
+<footer>
+<h3>RAIGAD PROPERTY HUB</h3>
+<p>Khopoli | Khalapur | Raigad | Maharashtra</p>
+<p>Find your place. Build your future.</p>
+<p><a href="admin.html">Admin Login</a></p>
+</footer>
+
+<script>
+const SUPABASE_URL="https://cvjyicrfvkkormyzxndn.supabase.co";
+const SUPABASE_KEY="sb_publishable_F0KocZGFjYaz-jPj73TGRw_Q6E9AKg8";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let properties=[];
+
+async function loadProperties(){
+const box=document.getElementById("propertyList");
+box.innerHTML="<p>Loading properties...</p>";
+const {data,error}=await db.from("properties")
+.select("*").eq("status","Available")
+.order("created_at",{ascending:false});
+if(error){
+box.innerHTML="<p>Properties could not be loaded. Please try again later.</p>";
+console.error(error);
+return;
+}
+properties=data||[];
+renderProperties();
+}
+
+function renderProperties(){
+const q=document.getElementById("search").value.toLowerCase();
+const cat=document.getElementById("category").value;
+const listing=document.getElementById("listing").value;
+const filtered=properties.filter(p=>
+(!q||(p.title||"").toLowerCase().includes(q)||(p.location||"").toLowerCase().includes(q)||(p.description||"").toLowerCase().includes(q)) &&
+(!cat||p.category===cat) &&
+(!listing||p.listing_type===listing)
+);
+const box=document.getElementById("propertyList");
+if(!filtered.length){
+box.innerHTML="<p>No matching properties available right now. Please check again soon.</p>";
+return;
+}
+box.innerHTML=filtered.map(p=>{
+const images=Array.isArray(p.image_urls)?p.image_urls:[];
+const image=images[0]||"https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=900&q=80";
+return `
+<div class="property">
+<img src="${escapeHTML(image)}" alt="Property" onerror="this.src='https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=900&q=80'">
+<div class="details">
+<span class="tag">${escapeHTML(p.category||"Property")} · ${escapeHTML(p.listing_type||"")}</span>
+<h3>${escapeHTML(p.title||"Property")}</h3>
+<div class="small">📍 ${escapeHTML(p.location||"Raigad")}</div>
+<div class="price">${escapeHTML(p.price||"Price on request")}</div>
+<div class="small">${escapeHTML(p.area_value||"")} ${escapeHTML(p.area_unit||"")} · ${p.bedrooms||0} Bedrooms · ${p.bathrooms||0} Bathrooms</div>
+<p class="small">${escapeHTML(p.description||"Contact us for more details.")}</p>
+<a class="btn" href="#contact" onclick="selectProperty('${escapeHTML(p.title||"Property")}')">Enquire Now</a>
+</div></div>`;
+}).join("");
+}
+
+function escapeHTML(value){
+return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function selectProperty(title){
+document.getElementById("messageText").value="I am interested in: "+title;
+}
+
+document.getElementById("enquiryForm").addEventListener("submit",async e=>{
+e.preventDefault();
+const msg=document.getElementById("message");
+msg.textContent="Submitting enquiry...";
+const {error}=await db.from("enquiries").insert([{
+name:document.getElementById("name").value.trim(),
+phone:document.getElementById("phone").value.trim(),
+message:document.getElementById("messageText").value.trim()
+}]);
+if(error){
+msg.textContent="Enquiry could not be submitted. Please contact us directly.";
+console.error(error);
+}else{
+msg.textContent="Thank you! Your enquiry has been submitted.";
+e.target.reset();
+}
+});
+
+loadProperties();
+</script>
+</body>
+</html>
