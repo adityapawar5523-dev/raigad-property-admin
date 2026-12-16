@@ -4,39 +4,111 @@
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Raigad Property Hub Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 body{font-family:Arial;background:#f2f4f3;margin:0;color:#173b31}
-header{background:#174b3c;color:white;padding:22px}
-main{padding:20px;max-width:700px;margin:auto}
+header{background:#174b3c;color:white;padding:20px}
+main{max-width:800px;margin:auto;padding:20px}
 .card{background:white;padding:20px;margin:15px 0;border-radius:12px}
-button{background:#174b3c;color:white;border:0;padding:14px;border-radius:7px;width:100%;margin-top:10px}
+.stats{display:flex;gap:12px;flex-wrap:wrap}
+.stats .card{flex:1;min-width:120px}
+button{background:#174b3c;color:white;border:0;padding:12px;border-radius:6px;margin:5px}
 </style>
 </head>
 <body>
 <header>
 <h2>Raigad Property Hub</h2>
-<p>Property Management Dashboard</p>
+<p>Admin Dashboard</p>
+<button onclick="logout()">Logout</button>
 </header>
 <main>
+<div id="message">Checking admin access...</div>
+<div id="dashboard" style="display:none">
+<div class="stats">
 <div class="card">
-<h3>Welcome, Admin!</h3>
-<p>Manage your property listings from here.</p>
+<h3>Total Properties</h3>
+<h2 id="propertyCount">0</h2>
 </div>
 <div class="card">
-<h3>Add New Property</h3>
-<p>Create and publish a new property listing.</p>
-<button onclick="alert('Property form will be added next.')">Add Property</button>
+<h3>Total Enquiries</h3>
+<h2 id="enquiryCount">0</h2>
+</div>
 </div>
 <div class="card">
 <h3>All Properties</h3>
-<p>View and manage your property listings.</p>
-<button onclick="alert('Property list will be added next.')">View Properties</button>
+<div id="propertyList">Loading...</div>
 </div>
 <div class="card">
-<h3>Enquiries</h3>
-<p>Manage customer enquiries.</p>
-<button onclick="alert('Enquiries will be added next.')">View Enquiries</button>
+<h3>Recent Enquiries</h3>
+<div id="enquiryList">Loading...</div>
+</div>
 </div>
 </main>
+<script>
+const SUPABASE_URL="https://cvjyicrfvkkormyzxndn.supabase.co";
+const SUPABASE_KEY="sb_publishable_F0KocZGFjYaz-jPj73TGRw_Q6E9AKg8";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+async function loadDashboard(){
+const msg=document.getElementById("message");
+const {data,error}=await db.auth.getSession();
+
+if(error || !data.session){
+msg.textContent="Please log in first.";
+return;
+}
+
+const user=data.session.user;
+
+const {data:admin,error:adminError}=await db
+.from("admin_users")
+.select("user_id")
+.eq("user_id",user.id)
+.maybeSingle();
+
+if(adminError || !admin){
+msg.textContent="Access denied. Admin account not registered.";
+return;
+}
+
+msg.textContent="Welcome, Admin!";
+document.getElementById("dashboard").style.display="block";
+
+const {data:properties,error:propertyError}=await db
+.from("properties").select("*").order("created_at",{ascending:false});
+
+if(propertyError){
+document.getElementById("propertyList").textContent=propertyError.message;
+}else{
+document.getElementById("propertyCount").textContent=properties.length;
+document.getElementById("propertyList").innerHTML=
+properties.length ? properties.map(p=>`<p>${escapeHTML(p.title)} — ${escapeHTML(p.location || "")} — ${p.price ?? ""}</p>`).join("") : "No properties added yet.";
+}
+
+const {data:enquiries,error:enquiryError}=await db
+.from("enquiries").select("*").order("created_at",{ascending:false});
+
+if(enquiryError){
+document.getElementById("enquiryList").textContent=enquiryError.message;
+}else{
+document.getElementById("enquiryCount").textContent=enquiries.length;
+document.getElementById("enquiryList").innerHTML=
+enquiries.length ? enquiries.map(e=>`<p>${escapeHTML(e.name)} — ${escapeHTML(e.phone)} — ${escapeHTML(e.message || "")}</p>`).join("") : "No enquiries yet.";
+}
+}
+
+function escapeHTML(value){
+return String(value).replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+async function logout(){
+await db.auth.signOut();
+window.location.href="admin.html";
+}
+
+loadDashboard();
+</script>
 </body>
 </html>
