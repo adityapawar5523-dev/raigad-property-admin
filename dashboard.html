@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Raigad Property Hub Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 body{font-family:Arial;background:#f2f4f3;margin:0;color:#173b31}
 header{background:#174b3c;color:white;padding:20px}
@@ -12,7 +13,7 @@ main{max-width:800px;margin:auto;padding:20px}
 .card{background:white;padding:20px;margin:15px 0;border-radius:12px}
 .stats{display:flex;gap:12px;flex-wrap:wrap}
 .stats .card{flex:1;min-width:120px}
-button{background:#174b3c;color:white;border:0;padding:12px;border-radius:6px;margin:5px}
+button{background:#174b3c;color:white;border:0;padding:12px;border-radius:6px;margin:5px;cursor:pointer}
 input,select,textarea{
 width:100%;box-sizing:border-box;padding:12px;
 margin:8px 0;border:1px solid #ccc;border-radius:6px;
@@ -21,6 +22,7 @@ font-size:15px
 textarea{min-height:100px}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -30,6 +32,7 @@ textarea{min-height:100px}
 </header>
 
 <main>
+
 <div id="message">Checking admin access...</div>
 
 <div id="dashboard" style="display:none">
@@ -39,13 +42,15 @@ textarea{min-height:100px}
 <h3>Total Properties</h3>
 <h2 id="propertyCount">0</h2>
 </div>
+
 <div class="card">
 <h3>Total Enquiries</h3>
 <h2 id="enquiryCount">0</h2>
 </div>
 </div>
 
-<!-- ADD NEW PROPERTY -->
+<!-- ADD PROPERTY FORM -->
+
 <div class="card">
 <h3>Add New Property</h3>
 
@@ -76,16 +81,19 @@ textarea{min-height:100px}
 <textarea id="description" placeholder="Property description"></textarea>
 
 <button onclick="addProperty()">Save Property</button>
+
 <p id="formMessage"></p>
 </div>
 
 <!-- ALL PROPERTIES -->
+
 <div class="card">
 <h3>All Properties</h3>
 <div id="propertyList">Loading...</div>
 </div>
 
 <!-- ENQUIRIES -->
+
 <div class="card">
 <h3>Recent Enquiries</h3>
 <div id="enquiryList">Loading...</div>
@@ -95,9 +103,11 @@ textarea{min-height:100px}
 </main>
 
 <script>
+
 const SUPABASE_URL="https://cvjyicrfvkkormyzxndn.supabase.co";
 
-// Keep your existing Supabase Publishable Key here.
+// IMPORTANT: Put your existing Publishable Key here.
+// Do not use your secret or service_role key.
 const SUPABASE_KEY="sb_publishable_F0KocZGFjYaz-jPj73TGRw_Q6E9AKg8";
 
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -105,10 +115,12 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 async function loadDashboard(){
 
 const msg=document.getElementById("message");
+
 const {data,error}=await db.auth.getSession();
 
 if(error || !data.session){
 msg.textContent="Please log in first.";
+document.getElementById("dashboard").style.display="none";
 return;
 }
 
@@ -122,6 +134,7 @@ const {data:admin,error:adminError}=await db
 
 if(adminError || !admin){
 msg.textContent="Access denied. Admin account not registered.";
+document.getElementById("dashboard").style.display="none";
 return;
 }
 
@@ -137,9 +150,17 @@ if(propertyError){
 document.getElementById("propertyList").textContent=propertyError.message;
 }else{
 document.getElementById("propertyCount").textContent=properties.length;
+
 document.getElementById("propertyList").innerHTML=
 properties.length
-? properties.map(p=>`<p>${escapeHTML(p.title)} — ${escapeHTML(p.location || "")} — ₹${p.price ?? ""} (${escapeHTML(p.status || "")})</p>`).join("")
+? properties.map(p=>`
+<div style="border-bottom:1px solid #ddd;padding:10px 0">
+<strong>${escapeHTML(p.title)}</strong><br>
+${escapeHTML(p.location || "")}<br>
+₹${p.price ?? ""}<br>
+Status: ${escapeHTML(p.status || "")}
+</div>
+`).join("")
 : "No properties added yet.";
 }
 
@@ -152,11 +173,15 @@ if(enquiryError){
 document.getElementById("enquiryList").textContent=enquiryError.message;
 }else{
 document.getElementById("enquiryCount").textContent=enquiries.length;
+
 document.getElementById("enquiryList").innerHTML=
 enquiries.length
-? enquiries.map(e=>`<p>${escapeHTML(e.name)} — ${escapeHTML(e.phone)} — ${escapeHTML(e.message || "")}</p>`).join("")
+? enquiries.map(e=>`
+<p>${escapeHTML(e.name)} — ${escapeHTML(e.phone)} — ${escapeHTML(e.message || "")}</p>
+`).join("")
 : "No enquiries yet.";
 }
+
 }
 
 async function addProperty(){
@@ -190,15 +215,15 @@ const bathrooms=document.getElementById("bathrooms").value;
 const description=document.getElementById("description").value.trim();
 
 const {error}=await db.from("properties").insert({
-title,
-property_type,
-listing_type,
+title:title,
+property_type:property_type,
+listing_type:listing_type,
 price:price ? Number(price) : null,
-location,
-area,
+location:location,
+area:area,
 bedrooms:bedrooms ? Number(bedrooms) : null,
 bathrooms:bathrooms ? Number(bathrooms) : null,
-description,
+description:description,
 created_by:user.id,
 status:"draft"
 });
@@ -221,10 +246,11 @@ document.getElementById("bathrooms").value="";
 document.getElementById("description").value="";
 
 await loadDashboard();
+
 }
 
 function escapeHTML(value){
-return String(value).replace(/[&<>"']/g,c=>({
+return String(value ?? "").replace(/[&<>"']/g,c=>({
 "&":"&amp;",
 "<":"&lt;",
 ">":"&gt;",
@@ -239,7 +265,7 @@ window.location.href="admin.html";
 }
 
 loadDashboard();
-</script>
 
+</script>
 </body>
 </html>
