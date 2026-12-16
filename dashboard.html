@@ -13,17 +13,27 @@ main{max-width:800px;margin:auto;padding:20px}
 .stats{display:flex;gap:12px;flex-wrap:wrap}
 .stats .card{flex:1;min-width:120px}
 button{background:#174b3c;color:white;border:0;padding:12px;border-radius:6px;margin:5px}
+input,select,textarea{
+width:100%;box-sizing:border-box;padding:12px;
+margin:8px 0;border:1px solid #ccc;border-radius:6px;
+font-size:15px
+}
+textarea{min-height:100px}
 </style>
 </head>
 <body>
+
 <header>
 <h2>Raigad Property Hub</h2>
 <p>Admin Dashboard</p>
 <button onclick="logout()">Logout</button>
 </header>
+
 <main>
 <div id="message">Checking admin access...</div>
+
 <div id="dashboard" style="display:none">
+
 <div class="stats">
 <div class="card">
 <h3>Total Properties</h3>
@@ -34,22 +44,66 @@ button{background:#174b3c;color:white;border:0;padding:12px;border-radius:6px;ma
 <h2 id="enquiryCount">0</h2>
 </div>
 </div>
+
+<!-- ADD NEW PROPERTY -->
+<div class="card">
+<h3>Add New Property</h3>
+
+<input id="title" placeholder="Property title">
+
+<select id="property_type">
+<option value="">Select property type</option>
+<option>Residential</option>
+<option>Commercial</option>
+<option>Industrial</option>
+<option>Agricultural Land</option>
+<option>Plot</option>
+<option>Other</option>
+</select>
+
+<select id="listing_type">
+<option value="">Select listing type</option>
+<option>For Sale</option>
+<option>For Rent</option>
+</select>
+
+<input id="price" type="number" placeholder="Price in ₹">
+<input id="location" placeholder="Location">
+<input id="area" placeholder="Area (e.g. 1000 sq ft)">
+<input id="bedrooms" type="number" placeholder="Bedrooms">
+<input id="bathrooms" type="number" placeholder="Bathrooms">
+
+<textarea id="description" placeholder="Property description"></textarea>
+
+<button onclick="addProperty()">Save Property</button>
+<p id="formMessage"></p>
+</div>
+
+<!-- ALL PROPERTIES -->
 <div class="card">
 <h3>All Properties</h3>
 <div id="propertyList">Loading...</div>
 </div>
+
+<!-- ENQUIRIES -->
 <div class="card">
 <h3>Recent Enquiries</h3>
 <div id="enquiryList">Loading...</div>
 </div>
+
 </div>
 </main>
+
 <script>
 const SUPABASE_URL="https://cvjyicrfvkkormyzxndn.supabase.co";
+
+// Keep your existing Supabase Publishable Key here.
 const SUPABASE_KEY="sb_publishable_F0KocZGFjYaz-jPj73TGRw_Q6E9AKg8";
+
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 async function loadDashboard(){
+
 const msg=document.getElementById("message");
 const {data,error}=await db.auth.getSession();
 
@@ -75,31 +129,107 @@ msg.textContent="Welcome, Admin!";
 document.getElementById("dashboard").style.display="block";
 
 const {data:properties,error:propertyError}=await db
-.from("properties").select("*").order("created_at",{ascending:false});
+.from("properties")
+.select("*")
+.order("created_at",{ascending:false});
 
 if(propertyError){
 document.getElementById("propertyList").textContent=propertyError.message;
 }else{
 document.getElementById("propertyCount").textContent=properties.length;
 document.getElementById("propertyList").innerHTML=
-properties.length ? properties.map(p=>`<p>${escapeHTML(p.title)} — ${escapeHTML(p.location || "")} — ${p.price ?? ""}</p>`).join("") : "No properties added yet.";
+properties.length
+? properties.map(p=>`<p>${escapeHTML(p.title)} — ${escapeHTML(p.location || "")} — ₹${p.price ?? ""} (${escapeHTML(p.status || "")})</p>`).join("")
+: "No properties added yet.";
 }
 
 const {data:enquiries,error:enquiryError}=await db
-.from("enquiries").select("*").order("created_at",{ascending:false});
+.from("enquiries")
+.select("*")
+.order("created_at",{ascending:false});
 
 if(enquiryError){
 document.getElementById("enquiryList").textContent=enquiryError.message;
 }else{
 document.getElementById("enquiryCount").textContent=enquiries.length;
 document.getElementById("enquiryList").innerHTML=
-enquiries.length ? enquiries.map(e=>`<p>${escapeHTML(e.name)} — ${escapeHTML(e.phone)} — ${escapeHTML(e.message || "")}</p>`).join("") : "No enquiries yet.";
+enquiries.length
+? enquiries.map(e=>`<p>${escapeHTML(e.name)} — ${escapeHTML(e.phone)} — ${escapeHTML(e.message || "")}</p>`).join("")
+: "No enquiries yet.";
 }
+}
+
+async function addProperty(){
+
+const formMsg=document.getElementById("formMessage");
+formMsg.textContent="Saving property...";
+
+const {data,error:sessionError}=await db.auth.getSession();
+
+if(sessionError || !data.session){
+formMsg.textContent="Please log in again.";
+return;
+}
+
+const user=data.session.user;
+
+const title=document.getElementById("title").value.trim();
+const property_type=document.getElementById("property_type").value;
+const listing_type=document.getElementById("listing_type").value;
+const location=document.getElementById("location").value.trim();
+
+if(!title || !property_type || !listing_type || !location){
+formMsg.textContent="Please fill in title, property type, listing type and location.";
+return;
+}
+
+const price=document.getElementById("price").value;
+const area=document.getElementById("area").value.trim();
+const bedrooms=document.getElementById("bedrooms").value;
+const bathrooms=document.getElementById("bathrooms").value;
+const description=document.getElementById("description").value.trim();
+
+const {error}=await db.from("properties").insert({
+title,
+property_type,
+listing_type,
+price:price ? Number(price) : null,
+location,
+area,
+bedrooms:bedrooms ? Number(bedrooms) : null,
+bathrooms:bathrooms ? Number(bathrooms) : null,
+description,
+created_by:user.id,
+status:"draft"
+});
+
+if(error){
+formMsg.textContent="Error: "+error.message;
+return;
+}
+
+formMsg.textContent="Property saved successfully!";
+
+document.getElementById("title").value="";
+document.getElementById("property_type").value="";
+document.getElementById("listing_type").value="";
+document.getElementById("price").value="";
+document.getElementById("location").value="";
+document.getElementById("area").value="";
+document.getElementById("bedrooms").value="";
+document.getElementById("bathrooms").value="";
+document.getElementById("description").value="";
+
+await loadDashboard();
 }
 
 function escapeHTML(value){
 return String(value).replace(/[&<>"']/g,c=>({
-"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
 }[c]));
 }
 
@@ -110,5 +240,6 @@ window.location.href="admin.html";
 
 loadDashboard();
 </script>
+
 </body>
 </html>
