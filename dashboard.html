@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html>
 <head>
@@ -32,7 +31,6 @@ textarea{min-height:100px}
 </header>
 
 <main>
-
 <div id="message">Checking admin access...</div>
 
 <div id="dashboard" style="display:none">
@@ -42,22 +40,23 @@ textarea{min-height:100px}
 <h3>Total Properties</h3>
 <h2 id="propertyCount">0</h2>
 </div>
-
 <div class="card">
 <h3>Total Enquiries</h3>
 <h2 id="enquiryCount">0</h2>
 </div>
 </div>
 
-<!-- ADD PROPERTY FORM -->
+<!-- ADD NEW PROPERTY -->
 
 <div class="card">
 <h3>Add New Property</h3>
 
-<input id="title" placeholder="Property title">
+<label>Property Title</label>
+<input id="title" placeholder="e.g. 2 BHK Flat in Khopoli">
 
-<select id="property_type">
-<option value="">Select property type</option>
+<label>Property Category</label>
+<select id="category">
+<option value="">Select category</option>
 <option>Residential</option>
 <option>Commercial</option>
 <option>Industrial</option>
@@ -66,22 +65,47 @@ textarea{min-height:100px}
 <option>Other</option>
 </select>
 
+<label>Listing Type</label>
 <select id="listing_type">
 <option value="">Select listing type</option>
 <option>For Sale</option>
 <option>For Rent</option>
 </select>
 
-<input id="price" type="number" placeholder="Price in ₹">
-<input id="location" placeholder="Location">
-<input id="area" placeholder="Area (e.g. 1000 sq ft)">
-<input id="bedrooms" type="number" placeholder="Bedrooms">
-<input id="bathrooms" type="number" placeholder="Bathrooms">
+<label>Location</label>
+<input id="location" placeholder="e.g. Khopoli">
 
-<textarea id="description" placeholder="Property description"></textarea>
+<label>Full Address</label>
+<textarea id="address" placeholder="Enter full property address"></textarea>
+
+<label>Price in ₹</label>
+<input id="price" type="number" placeholder="Enter price">
+
+<label>Area Value</label>
+<input id="area_value" type="number" placeholder="Enter area">
+
+<label>Area Unit</label>
+<select id="area_unit">
+<option value="">Select area unit</option>
+<option>Sq Ft</option>
+<option>Sq M</option>
+<option>Guntha</option>
+<option>Acres</option>
+</select>
+
+<label>Bedrooms</label>
+<input id="bed_rooms" type="number" placeholder="Number of bedrooms">
+
+<label>Bathrooms</label>
+<input id="bathrooms" type="number" placeholder="Number of bathrooms">
+
+<label>Property Image URL</label>
+<input id="image_url" type="url" placeholder="Paste image URL (optional)">
+
+<label>Description</label>
+<textarea id="description" placeholder="Describe the property"></textarea>
 
 <button onclick="addProperty()">Save Property</button>
-
 <p id="formMessage"></p>
 </div>
 
@@ -106,8 +130,8 @@ textarea{min-height:100px}
 
 const SUPABASE_URL="https://cvjyicrfvkkormyzxndn.supabase.co";
 
-// IMPORTANT: Put your existing Publishable Key here.
-// Do not use your secret or service_role key.
+// Keep your existing Publishable Key here.
+// Do not use a secret or service_role key.
 const SUPABASE_KEY="sb_publishable_F0KocZGFjYaz-jPj73TGRw_Q6E9AKg8";
 
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -149,19 +173,22 @@ const {data:properties,error:propertyError}=await db
 if(propertyError){
 document.getElementById("propertyList").textContent=propertyError.message;
 }else{
+
 document.getElementById("propertyCount").textContent=properties.length;
 
 document.getElementById("propertyList").innerHTML=
 properties.length
 ? properties.map(p=>`
-<div style="border-bottom:1px solid #ddd;padding:10px 0">
+<div style="border-bottom:1px solid #ddd;padding:12px 0">
 <strong>${escapeHTML(p.title)}</strong><br>
-${escapeHTML(p.location || "")}<br>
-₹${p.price ?? ""}<br>
-Status: ${escapeHTML(p.status || "")}
+Category: ${escapeHTML(p.category)}<br>
+Location: ${escapeHTML(p.location)}<br>
+Price: ₹${p.price ?? ""}<br>
+Status: ${escapeHTML(p.status)}
 </div>
 `).join("")
 : "No properties added yet.";
+
 }
 
 const {data:enquiries,error:enquiryError}=await db
@@ -172,6 +199,7 @@ const {data:enquiries,error:enquiryError}=await db
 if(enquiryError){
 document.getElementById("enquiryList").textContent=enquiryError.message;
 }else{
+
 document.getElementById("enquiryCount").textContent=enquiries.length;
 
 document.getElementById("enquiryList").innerHTML=
@@ -180,6 +208,7 @@ enquiries.length
 <p>${escapeHTML(e.name)} — ${escapeHTML(e.phone)} — ${escapeHTML(e.message || "")}</p>
 `).join("")
 : "No enquiries yet.";
+
 }
 
 }
@@ -199,34 +228,40 @@ return;
 const user=data.session.user;
 
 const title=document.getElementById("title").value.trim();
-const property_type=document.getElementById("property_type").value;
+const category=document.getElementById("category").value;
 const listing_type=document.getElementById("listing_type").value;
 const location=document.getElementById("location").value.trim();
 
-if(!title || !property_type || !listing_type || !location){
-formMsg.textContent="Please fill in title, property type, listing type and location.";
+if(!title || !category || !listing_type || !location){
+formMsg.textContent="Please fill in title, category, listing type and location.";
 return;
 }
 
 const price=document.getElementById("price").value;
-const area=document.getElementById("area").value.trim();
-const bedrooms=document.getElementById("bedrooms").value;
+const area_value=document.getElementById("area_value").value;
+const bed_rooms=document.getElementById("bed_rooms").value;
 const bathrooms=document.getElementById("bathrooms").value;
-const description=document.getElementById("description").value.trim();
 
-const {error}=await db.from("properties").insert({
+const property={
 title:title,
-property_type:property_type,
+category:category,
 listing_type:listing_type,
-price:price ? Number(price) : null,
 location:location,
-area:area,
-bedrooms:bedrooms ? Number(bedrooms) : null,
+address:document.getElementById("address").value.trim(),
+price:price ? Number(price) : null,
+area_value:area_value ? Number(area_value) : null,
+area_unit:document.getElementById("area_unit").value || null,
+bed_rooms:bed_rooms ? Number(bed_rooms) : null,
 bathrooms:bathrooms ? Number(bathrooms) : null,
-description:description,
-created_by:user.id,
-status:"draft"
-});
+description:document.getElementById("description").value.trim(),
+image_url:document.getElementById("image_url").value.trim() || null,
+status:"draft",
+created_by:user.id
+};
+
+const {error}=await db
+.from("properties")
+.insert(property);
 
 if(error){
 formMsg.textContent="Error: "+error.message;
@@ -236,16 +271,21 @@ return;
 formMsg.textContent="Property saved successfully!";
 
 document.getElementById("title").value="";
-document.getElementById("property_type").value="";
+document.getElementById("category").value="";
 document.getElementById("listing_type").value="";
-document.getElementById("price").value="";
 document.getElementById("location").value="";
-document.getElementById("area").value="";
-document.getElementById("bedrooms").value="";
+document.getElementById("address").value="";
+document.getElementById("price").value="";
+document.getElementById("area_value").value="";
+document.getElementById("area_unit").value="";
+document.getElementById("bed_rooms").value="";
 document.getElementById("bathrooms").value="";
+document.getElementById("image_url").value="";
 document.getElementById("description").value="";
 
 await loadDashboard();
+
+document.getElementById("formMessage").textContent="Property saved successfully!";
 
 }
 
