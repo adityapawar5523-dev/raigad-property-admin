@@ -1,0 +1,49 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raigad Property Hub Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{font-family:Arial;background:#f2f4f3;padding:25px}
+.card{background:white;padding:25px;border-radius:12px;max-width:420px;margin:60px auto}
+input,button{width:100%;padding:13px;margin:10px 0;box-sizing:border-box}
+button{background:#174b3c;color:white;border:0;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="card">
+<h2>Raigad Property Hub</h2>
+<h3>Admin Login</h3>
+<input type="email" id="email" placeholder="Admin email">
+<input type="password" id="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<p id="message"></p>
+</div>
+
+<script>
+const SUPABASE_URL="https://cvjyicrfvkkormyzxndn.supabase.co";
+const SUPABASE_KEY="sb_publishable_F0KocZGFjYaz-jPj73TGRw_Q6E9AKg8";
+
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+async function login(){
+ const msg=document.getElementById("message");
+ msg.textContent="Checking login...";
+
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+
+ if(error){
+  msg.textContent=error.message;
+  return;
+ }
+
+ msg.textContent="Login successful!";
+}
+</script>
+</body>
+</html>
