@@ -4,7 +4,40 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Raigad Property Hub | Premium Properties</title>
+
+<title>Raigad Property Hub | Property Dealer in Khopoli, Khalapur & Raigad</title>
+
+<meta name="description" content="Find residential, commercial, agricultural and industrial properties for sale and rent in Khopoli, Khalapur, Raigad and Panvel, Maharashtra. Contact Raigad Property Hub for property consultation.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://adityapawar5523-dev.github.io/raigad-property-admin/">
+<meta name="theme-color" content="#123f32">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Raigad Property Hub">
+<meta property="og:title" content="Raigad Property Hub | Properties in Khopoli, Khalapur & Raigad">
+<meta property="og:description" content="Explore residential, commercial and investment properties in Khopoli, Khalapur and Raigad.">
+<meta property="og:url" content="https://adityapawar5523-dev.github.io/raigad-property-admin/">
+
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Raigad Property Hub">
+<meta name="twitter:description" content="Find your place. Build your future. Explore properties in Raigad.">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "RealEstateAgent",
+  "name": "Raigad Property Hub",
+  "url": "https://adityapawar5523-dev.github.io/raigad-property-admin/",
+  "description": "Property buying, selling, renting and consultation in Khopoli, Khalapur and Raigad, Maharashtra.",
+  "areaServed": [
+    {"@type": "City", "name": "Khopoli"},
+    {"@type": "Place", "name": "Khalapur"},
+    {"@type": "AdministrativeArea", "name": "Raigad"},
+    {"@type": "City", "name": "Panvel"}
+  ]
+}
+</script>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--green:#123f32;--gold:#c7a45c;--cream:#f7f6f1}
@@ -64,7 +97,6 @@ footer a{color:#e2c783}
 <h2>Explore Our Properties</h2>
 <p>Find the right property for your future.</p>
 </div>
-
 <div class="filters">
 <input id="search" placeholder="Search location or property..." oninput="renderProperties()">
 <select id="category" onchange="renderProperties()">
@@ -82,7 +114,6 @@ footer a{color:#e2c783}
 <option>Rent</option>
 </select>
 </div>
-
 <div id="propertyList" class="grid">
 <p>Loading properties...</p>
 </div>
@@ -172,14 +203,12 @@ const validImages=images.filter(url=>
 typeof url==="string" && url.trim()
 );
 
-// Display the latest uploaded photo.
 const image=validImages.length
 ? validImages[validImages.length-1].trim()
 : "";
 
 return `
 <div class="property">
-
 ${image ? `
 <img src="${escapeHTML(image)}"
 alt="${escapeHTML(p.title||"Property")}"
@@ -192,24 +221,17 @@ Image unavailable
 No property photo uploaded
 </div>
 `}
-
 <div class="details">
 <span class="tag">${escapeHTML(p.category||"Property")} · ${escapeHTML(p.listing_type||"")}</span>
-
 <h3>${escapeHTML(p.title||"Property")}</h3>
-
 <div class="small">📍 ${escapeHTML(p.location||"Raigad")}</div>
-
 <div class="price">${escapeHTML(p.price||"Price on request")}</div>
-
 <div class="small">
 ${escapeHTML(p.area_value||"")} ${escapeHTML(p.area_unit||"")}
 · ${p.bedrooms||0} Bedrooms
 · ${p.bathrooms||0} Bathrooms
 </div>
-
 <p class="small">${escapeHTML(p.description||"Contact us for more details.")}</p>
-
 <a class="btn" href="#contact"
 onclick="selectProperty('${escapeHTML(p.title||"Property")}')">
 Enquire Now
