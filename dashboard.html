@@ -16,6 +16,10 @@ button{background:#174b3c;color:white;border:0;padding:12px;border-radius:6px;ma
 button:disabled{opacity:.6}
 input,select,textarea{width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border:1px solid #ccc;border-radius:6px;font-size:15px}
 textarea{min-height:100px}
+.property{border-bottom:1px solid #ddd;padding:15px 0}
+.property img{width:100%;max-width:250px;border-radius:8px;margin-top:8px}
+.photoEditor{background:#f2f4f3;padding:12px;border-radius:8px;margin-top:12px}
+.message{font-size:14px;white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -24,8 +28,10 @@ textarea{min-height:100px}
 <p>Admin Dashboard</p>
 <button onclick="logout()">Logout</button>
 </header>
+
 <main>
 <div id="message">Checking admin access...</div>
+
 <div id="dashboard" style="display:none">
 <div class="stats">
 <div class="card"><h3>Total Properties</h3><h2 id="propertyCount">0</h2></div>
@@ -34,8 +40,10 @@ textarea{min-height:100px}
 
 <div class="card">
 <h3>Add New Property</h3>
+
 <label>Property Title</label>
 <input id="title" placeholder="e.g. 2 BHK Flat in Khopoli">
+
 <label>Property Category</label>
 <select id="category">
 <option value="">Select category</option>
@@ -46,20 +54,26 @@ textarea{min-height:100px}
 <option value="Investment Land">Investment Land</option>
 <option value="Luxury Properties">Luxury Properties</option>
 </select>
+
 <label>Listing Type</label>
 <select id="listing_type">
 <option value="">Select listing type</option>
 <option value="Sale">For Sale</option>
 <option value="Rent">For Rent</option>
 </select>
+
 <label>Location</label>
 <input id="location" placeholder="e.g. Khopoli">
+
 <label>Full Address</label>
 <textarea id="address" placeholder="Enter full property address"></textarea>
+
 <label>Price in ₹</label>
 <input id="price" type="number" min="0" placeholder="Enter price">
+
 <label>Area Value</label>
 <input id="area_value" type="number" min="0" placeholder="Enter area">
+
 <label>Area Unit</label>
 <select id="area_unit">
 <option value="">Select area unit</option>
@@ -68,22 +82,28 @@ textarea{min-height:100px}
 <option>Guntha</option>
 <option>Acres</option>
 </select>
+
 <label>Bedrooms</label>
 <input id="bedrooms" type="number" min="0">
+
 <label>Bathrooms</label>
 <input id="bathrooms" type="number" min="0">
+
 <label>Property Image URL</label>
 <input id="image_url" type="url" placeholder="Optional image URL">
+
 <label>Description</label>
 <textarea id="description"></textarea>
+
 <button id="saveButton" onclick="addProperty()">Save Property</button>
-<p id="formMessage"></p>
+<p id="formMessage" class="message"></p>
 </div>
 
 <div class="card">
 <h3>All Properties</h3>
 <div id="propertyList">Loading...</div>
 </div>
+
 <div class="card">
 <h3>Recent Enquiries</h3>
 <div id="enquiryList">Loading...</div>
@@ -96,6 +116,8 @@ const SUPABASE_URL="https://cvjyicrfvkkormyzxndn.supabase.co";
 const SUPABASE_KEY="sb_publishable_F0KocZGFjYaz-jPj73TGRw_Q6E9AKg8";
 
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const NEW_PHOTO_URL="https://cvjyicrfvkkormyzxndn.supabase.co/storage/v1/object/public/Property%20images/IMG-20261216-WA0005.jpg";
 
 function escapeHTML(value){
 return String(value ?? "").replace(/[&<>"']/g,c=>({
@@ -121,7 +143,6 @@ panel.style.display="none";
 
 try{
 const {data,error}=await withTimeout(db.auth.getSession());
-
 if(error) throw error;
 
 if(!data.session){
@@ -147,7 +168,6 @@ return;
 
 msg.textContent="Welcome, Admin!";
 panel.style.display="block";
-
 await loadLists();
 
 }catch(error){
@@ -156,23 +176,49 @@ msg.textContent="Dashboard error: "+error.message;
 }
 
 async function loadLists(){
+const list=document.getElementById("propertyList");
+list.textContent="Loading properties...";
+
 const {data:properties,error:propertyError}=await db
 .from("properties").select("*").order("created_at",{ascending:false});
 
 if(propertyError){
-document.getElementById("propertyList").textContent=propertyError.message;
+list.textContent=propertyError.message;
 }else{
 document.getElementById("propertyCount").textContent=properties.length;
-document.getElementById("propertyList").innerHTML=properties.length
-? properties.map(p=>`
-<div style="border-bottom:1px solid #ddd;padding:12px 0">
+
+list.innerHTML=properties.length
+? properties.map(p=>{
+const images=Array.isArray(p.image_urls)?p.image_urls:[];
+return `
+<div class="property">
 <strong>${escapeHTML(p.title)}</strong><br>
 Category: ${escapeHTML(p.category)}<br>
 Listing: ${escapeHTML(p.listing_type)}<br>
 Location: ${escapeHTML(p.location)}<br>
 Price: ₹${escapeHTML(p.price ?? "")}<br>
-Status: ${escapeHTML(p.status)}
-</div>`).join("")
+Status: ${escapeHTML(p.status)}<br>
+
+${images.map(url=>`
+<img src="${escapeHTML(url)}" alt="Property image"
+onerror="this.style.display='none'">
+`).join("")}
+
+<div class="photoEditor">
+<strong>Add photo to this property</strong>
+<input type="url"
+id="photo-${escapeHTML(p.id)}"
+value="${escapeHTML(NEW_PHOTO_URL)}"
+placeholder="Paste image URL">
+
+<button onclick="addPhoto('${escapeHTML(p.id)}')">
+Add Photo
+</button>
+
+<p id="photoMsg-${escapeHTML(p.id)}" class="message"></p>
+</div>
+</div>`;
+}).join("")
 : "No properties added yet.";
 }
 
@@ -184,8 +230,67 @@ document.getElementById("enquiryList").textContent=enquiryError.message;
 }else{
 document.getElementById("enquiryCount").textContent=enquiries.length;
 document.getElementById("enquiryList").innerHTML=enquiries.length
-? enquiries.map(e=>`<p>${escapeHTML(e.name)} — ${escapeHTML(e.phone)} — ${escapeHTML(e.message || "")}</p>`).join("")
+? enquiries.map(e=>`
+<p>${escapeHTML(e.name)} — ${escapeHTML(e.phone)} — ${escapeHTML(e.message || "")}</p>
+`).join("")
 : "No enquiries yet.";
+}
+}
+
+async function addPhoto(propertyId){
+const input=document.getElementById("photo-"+propertyId);
+const msg=document.getElementById("photoMsg-"+propertyId);
+const url=input.value.trim();
+
+if(!url){
+msg.textContent="Please enter an image URL.";
+return;
+}
+
+try{
+new URL(url);
+}catch(e){
+msg.textContent="Please enter a valid image URL.";
+return;
+}
+
+msg.textContent="Adding photo...";
+
+try{
+const {data:sessionData,error:sessionError}=await db.auth.getSession();
+if(sessionError) throw sessionError;
+if(!sessionData.session) throw new Error("Please log in again.");
+
+const {data:property,error:fetchError}=await db
+.from("properties")
+.select("image_urls")
+.eq("id",propertyId)
+.single();
+
+if(fetchError) throw fetchError;
+
+const existing=Array.isArray(property.image_urls)
+? property.image_urls : [];
+
+if(existing.includes(url)){
+msg.textContent="This photo is already added.";
+return;
+}
+
+const updatedImages=[...existing,url];
+
+const {error:updateError}=await db
+.from("properties")
+.update({image_urls:updatedImages})
+.eq("id",propertyId);
+
+if(updateError) throw updateError;
+
+msg.textContent="Photo added successfully!";
+await loadLists();
+
+}catch(error){
+msg.textContent="Error: "+error.message;
 }
 }
 
@@ -234,7 +339,6 @@ created_by:user.id
 };
 
 const {error:insertError}=await db.from("properties").insert(property);
-
 if(insertError) throw insertError;
 
 formMsg.textContent="Property saved successfully!";
