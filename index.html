@@ -131,14 +131,17 @@ let properties=[];
 async function loadProperties(){
 const box=document.getElementById("propertyList");
 box.innerHTML="<p>Loading properties...</p>";
+
 const {data,error}=await db.from("properties")
 .select("*").eq("available","Available")
 .order("created_at",{ascending:false});
+
 if(error){
 box.innerHTML="<p>Properties could not be loaded. Please try again later.</p>";
 console.error(error);
 return;
 }
+
 properties=data||[];
 renderProperties();
 }
@@ -147,37 +150,81 @@ function renderProperties(){
 const q=document.getElementById("search").value.toLowerCase();
 const cat=document.getElementById("category").value;
 const listing=document.getElementById("listing").value;
+
 const filtered=properties.filter(p=>
-(!q||(p.title||"").toLowerCase().includes(q)||(p.location||"").toLowerCase().includes(q)||(p.description||"").toLowerCase().includes(q)) &&
+(!q||(p.title||"").toLowerCase().includes(q)||
+(p.location||"").toLowerCase().includes(q)||
+(p.description||"").toLowerCase().includes(q)) &&
 (!cat||p.category===cat) &&
 (!listing||p.listing_type===listing)
 );
+
 const box=document.getElementById("propertyList");
+
 if(!filtered.length){
 box.innerHTML="<p>No matching properties available right now. Please check again soon.</p>";
 return;
 }
+
 box.innerHTML=filtered.map(p=>{
 const images=Array.isArray(p.image_urls)?p.image_urls:[];
-const image=images[0]||"https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=900&q=80";
+const validImages=images.filter(url=>
+typeof url==="string" && url.trim()
+);
+
+// Display the latest uploaded photo.
+const image=validImages.length
+? validImages[validImages.length-1].trim()
+: "";
+
 return `
 <div class="property">
-<img src="${escapeHTML(image)}" alt="Property" onerror="this.src='https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=900&q=80'">
+
+${image ? `
+<img src="${escapeHTML(image)}"
+alt="${escapeHTML(p.title||"Property")}"
+onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+<div style="display:none;height:205px;padding:35px;text-align:center;background:#eee;color:#666">
+Image unavailable
+</div>
+` : `
+<div style="height:205px;display:flex;align-items:center;justify-content:center;background:#eee;color:#777">
+No property photo uploaded
+</div>
+`}
+
 <div class="details">
 <span class="tag">${escapeHTML(p.category||"Property")} · ${escapeHTML(p.listing_type||"")}</span>
+
 <h3>${escapeHTML(p.title||"Property")}</h3>
+
 <div class="small">📍 ${escapeHTML(p.location||"Raigad")}</div>
+
 <div class="price">${escapeHTML(p.price||"Price on request")}</div>
-<div class="small">${escapeHTML(p.area_value||"")} ${escapeHTML(p.area_unit||"")} · ${p.bedrooms||0} Bedrooms · ${p.bathrooms||0} Bathrooms</div>
+
+<div class="small">
+${escapeHTML(p.area_value||"")} ${escapeHTML(p.area_unit||"")}
+· ${p.bedrooms||0} Bedrooms
+· ${p.bathrooms||0} Bathrooms
+</div>
+
 <p class="small">${escapeHTML(p.description||"Contact us for more details.")}</p>
-<a class="btn" href="#contact" onclick="selectProperty('${escapeHTML(p.title||"Property")}')">Enquire Now</a>
-</div></div>`;
+
+<a class="btn" href="#contact"
+onclick="selectProperty('${escapeHTML(p.title||"Property")}')">
+Enquire Now
+</a>
+</div>
+</div>`;
 }).join("");
 }
 
 function escapeHTML(value){
-return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+return String(value).replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
 }
+
 function selectProperty(title){
 document.getElementById("messageText").value="I am interested in: "+title;
 }
@@ -186,10 +233,12 @@ document.getElementById("enquiryForm").addEventListener("submit",async e=>{
 e.preventDefault();
 const msg=document.getElementById("message");
 msg.textContent="Submitting enquiry...";
+
 const {error}=await db.from("enquiries").insert([{
 customer_name:document.getElementById("name").value.trim(),
 phone:document.getElementById("phone").value.trim()
 }]);
+
 if(error){
 msg.textContent="Error: "+error.message;
 console.error(error);
